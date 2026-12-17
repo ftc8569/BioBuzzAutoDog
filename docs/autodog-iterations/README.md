@@ -522,6 +522,38 @@ FLOWER's place on the FIELD (step 18), which needs the robot's position and not 
 
 Floor balls of 2026-12-02 marked as stacked: 6 of 1453.
 
+### 24. The chase as a step in an autonomous routine
+
+Robot repo, commit `2971c3b`. The team's autos are NextFTC command sequences around Pedro paths.
+The dog is now one more command in such a sequence:
+
+- `ChaseBallsCommand` claims the follower and the intake, as a path command does, so the two
+  cannot both drive. While it runs, the chase controller's output goes to the follower's manual
+  drive; no path is planned. When it ends, the drive and the intake are stopped and the next
+  path starts from a clean follower.
+- `DriveToPoseCommand` follows a path that is built when it starts, from wherever the chase left
+  the robot.
+- It chases only balls inside an allowed rectangle (default: the robot's own half, 0.30 m back
+  from the center line and 0.15 m from the walls), and ends on the first of: 8 s used, 3 balls
+  collected, nothing to chase for 2 s, or the robot more than 0.15 m outside the rectangle.
+- Two test autos, "Auto Dog TEST: red preload, chase, park" and the blue one: the preload-park
+  routine with a chase between the shot and the park, and 8 s kept back for parking.
+- The two TeleOps and the autos share one pipeline class (`AutoDogPipeline`).
+
+Three small hooks were added to the team's own auto classes (`initializeExtras`, `afterShot`,
+`releaseAuto`); their defaults leave the existing autos as they were, and their tests pass.
+
+231 tests pass and the app builds. None of it has run on a robot. Not known until it does:
+
+- that the follower's manual drive turns the wheels the way the chase controller means
+  (forward, left, counterclockwise);
+- that the pose in an auto and the camera agree on the frame and on the heading's sign;
+- that low x in Pedro's frame is red's half; this was read off the existing parking poses;
+- the hand-over on hardware, and whether 8 s is enough to park;
+- "collected" is a guess: a ball that was within 0.35 m of the robot and is then gone. The
+  intake reports nothing. The time budget is the limit to rely on.
+- The camera lock settles during the preload shot, because an auto has no loop in init.
+
 ## Current values
 
 On the laptop they are in `python/autodog_tuned.json` (a copy is in `data/`). On the robot
