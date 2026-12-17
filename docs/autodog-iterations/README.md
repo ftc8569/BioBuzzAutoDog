@@ -457,6 +457,47 @@ tracker, with `show`, `pull` and `push` against it and the page rendered in a br
 on a robot: the camera, the cost of encoding frames for the page, and the page over the robot's
 Wi-Fi are unknown.
 
+### 22. The venue's light
+
+The question: how to make the colors hold under any venue's lights. Two things were measured
+on the saved footage.
+
+**Rescaling each frame to the grey floor tiles does not do it.** The idea was that the tiles
+are neutral and always in view, so a frame could be scaled until they come out the same grey.
+But between the evening of 2026-12-02 and the daylight of 2026-12-17 the hue of a POLLEN
+barely moves (26 to 27 against 25) and the scaling leaves the real difference, the
+saturation, where it was (about 148 against 190 to 208; after scaling 133 to 140 against
+185). And in the footage of 2026-12-02 the lower part of the image is the hall floor, not
+tiles, so the reference was wrong there.
+
+**The camera changes the picture itself.** On 2026-12-17, grey surfaces in the lower part of
+the image:
+
+| Run | Blue / green | Red / green | Brightness (range within the run) |
+|---|---|---|---|
+| `121141` table | 0.891 | 1.022 | 130 (124 to 139) |
+| `122056` table | 0.880 | 1.008 | 128 (126 to 130) |
+| `143602` floor | 0.972 | 0.923 | 141 (106 to 143) |
+| `151959` FIELD | 0.929 | 1.005 | 183 (158 to 187) |
+| `152728` FIELD | 0.936 | 1.007 | 140 (136 to 161) |
+
+The two FIELD runs are the same floor under the same lights minutes apart, and differ by 30%
+in brightness. That is the camera's automatic exposure and white balance following what is in
+view. The robot code left both on automatic.
+
+The fix has two parts:
+
+1. The robot holds the camera's exposure, gain and white balance (`CameraLock.kt`, on by
+   default): about 1.5 s after the stream starts it reads back what the camera chose and
+   holds it, or holds values that are entered. The picture then stays the same as the robot
+   turns.
+2. The thresholds are set once for the venue with the diagnostics page and
+   `python -m autodog.robotweb` (step 21), which takes a few minutes with balls in view.
+
+Not known: whether this camera offers the three controls through the Control Hub. The lock
+reports each one it cannot set. The table rows are from another room than the FIELD rows, so
+only the two FIELD rows compare like with like.
+
 ## Current values
 
 On the laptop they are in `python/autodog_tuned.json` (a copy is in `data/`). On the robot
