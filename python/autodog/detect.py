@@ -99,6 +99,29 @@ STACK_STRIP_SIZE = (0.8, 1.25)  # radius of a ball over half the width of the st
 STACK_STRIP_GAP = (-0.6, 2.0)  # in radii: from the end of the stack to the ball's center
 
 
+STACK_COLUMN_WIDTH = 0.8  # in radii to each side of the ball's center
+STACK_COLUMN_BANDS = ((1.2, 3.0), (3.0, 5.0))  # in radii above the center: the next ball up, the one after
+STACK_COLUMN_SHARE = 0.4  # of each band that has the ball's color
+
+
+def column_above(mask: np.ndarray, u: float, v: float, r: float) -> bool:
+    """True if the ball's color fills a column two balls tall right above it: it is the foot of a stack.
+
+    The balls of a FLOWER are often hidden in part by its ribs, so that they are neither round blobs nor one
+    tall blob, and the ball at the foot looks like a ball on the floor. But their color is still there above
+    it. Of 1220 POLLEN on the floor in the runs of 2026-12-02, 0.4% have that; of the balls at the foot of the
+    FLOWER in the run of 2026-12-17, 64%.
+    """
+    h, w = mask.shape[:2]
+    x0, x1 = int(max(0, u - STACK_COLUMN_WIDTH * r)), int(min(w, u + STACK_COLUMN_WIDTH * r))
+    for lo, hi in STACK_COLUMN_BANDS:
+        y0, y1 = int(max(0, v - hi * r)), int(max(0, v - lo * r))
+        if y1 - y0 < 3 or x1 - x0 < 3 or np.count_nonzero(mask[y0:y1, x0:x1]) < STACK_COLUMN_SHARE * (
+                y1 - y0) * (x1 - x0):
+            return False
+    return True
+
+
 def mark_stacked(blobs: list[Blob], stacks=()) -> None:
     """Sets `stacked` on every blob that has a ball of its color and size right above or below it.
 
@@ -233,7 +256,8 @@ class ColorBallDetector:
                     inside = mask[y:y + bh, x:x + bw] > 0
                     if np.percentile(hsv[y:y + bh, x:x + bw, 2][inside], 90) < peak:
                         continue
-                found.append(Blob(u, v, r, color, fill, area, clump, stacked=upright))
+                found.append(Blob(u, v, r, color, fill, area, clump,
+                                  stacked=upright or (not clump and column_above(mask, u, v, r))))
         found.sort(key=lambda b: b.u)
         mark_stacked(found, self.stacks)
         return found

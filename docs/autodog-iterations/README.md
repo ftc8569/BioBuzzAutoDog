@@ -498,6 +498,30 @@ Not known: whether this camera offers the three controls through the Control Hub
 reports each one it cannot set. The table rows are from another room than the FIELD rows, so
 only the two FIELD rows compare like with like.
 
+### 23. The ball at the foot of the FLOWER, again
+
+The guide view ran for 35 minutes on the FIELD and recorded itself (`runs/guide-153514.mp4`, not
+in git). Detection was steady. But from that camera position the ball chosen for long stretches
+was the one in the foot of the FLOWER: the balls above it were hidden in part by the FLOWER's
+ribs, so they were neither round blobs nor one tall blob, and nothing marked the foot ball as
+part of a stack.
+
+Two cues were measured on the raw frames of run `152728` and on the floor balls of 2026-12-02:
+
+| Cue | Balls at the FLOWER | Floor balls |
+|---|---|---|
+| Green frame around the ball | 0.05 to 0.22 of the window | 6.8% of them have as much | 
+| The ball's own color filling a column two balls tall above it | 64% | 0.4% (12% for a floor ball that lies right under the FLOWER in the image) |
+
+The green cue does not separate them and was dropped. The color column is now a third stacking
+rule (`column_above`, `Stacking.columnAbove`). With all three rules a ball at the FLOWER is
+marked in about 60% of single frames, and a floor ball right under the FLOWER in the image in
+10%. So from the picture alone this stays unsure. The guide view decides by what most recent
+frames say. The robot does not depend on it: it leaves alone every ball within 0.25 m of a
+FLOWER's place on the FIELD (step 18), which needs the robot's position and not the picture.
+
+Floor balls of 2026-12-02 marked as stacked: 6 of 1453.
+
 ## Current values
 
 On the laptop they are in `python/autodog_tuned.json` (a copy is in `data/`). On the robot

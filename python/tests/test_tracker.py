@@ -254,3 +254,21 @@ def test_a_ball_under_a_merged_stack_is_part_of_the_stack():
     assert [(round(b.v, -1), b.stacked) for b in by_height] == [(280, True), (400, False)]
     (x, y, w, h, color), = det.stacks
     assert color == "Y" and h > 3 * w
+
+
+def test_the_foot_of_a_stack_hidden_behind_ribs_is_still_part_of_it():
+    """Behind the ribs of a FLOWER the upper balls are neither round nor one tall blob: only color above."""
+    import cv2
+
+    from autodog.detect import ColorBallDetector, DetectorConfig
+
+    hsv = np.zeros((480, 640, 3), np.uint8)
+    hsv[..., 2] = 80
+    cv2.rectangle(hsv, (176, 60), (224, 258), (28, 200, 230), -1)  # the balls above, as a column of color
+    for y in range(70, 250, 24):  # ribs across them
+        cv2.rectangle(hsv, (150, y), (250, y + 6), (60, 200, 120), -1)
+    cv2.circle(hsv, (200, 290), 28, (28, 200, 230), -1)  # the ball at the foot, in full view
+    cv2.circle(hsv, (450, 300), 28, (28, 200, 230), -1)  # a ball on the floor
+    blobs = ColorBallDetector(DetectorConfig()).blobs(cv2.cvtColor(hsv, cv2.COLOR_HSV2BGR))
+    round_ones = sorted((b for b in blobs if b.radius > 20), key=lambda b: b.u)
+    assert [(round(b.u, -1), b.stacked) for b in round_ones] == [(200, True), (450, False)]
