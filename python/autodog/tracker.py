@@ -23,6 +23,7 @@ class Detection:
     u: float
     v: float
     color: str | None = None
+    radius: float = 0.0  # of the blob, in pixels; 0 when the detector does not say
 
 
 @dataclass
@@ -81,17 +82,31 @@ class BallTracker:
             self._projectors[r] = Projector(self.intrinsics, self.mount, r, self.cfg.max_range)
         return self._projectors[r]
 
+    @staticmethod
+    def expected_radius(projector: Projector, u: float, v: float, range_m: float) -> float:
+        """Radius in pixels of a ball on the floor that is seen at (u, v), `range_m` along the ray."""
+        f, cx, cy = projector.k[0, 0], projector.k[0, 2], projector.k[1, 2]
+        # A sphere off the lens axis images as an ellipse whose long half-axis is f R / (range cos^2 angle).
+        cos2 = 1.0 / (1.0 + ((u - cx) / f) ** 2 + ((v - cy) / f) ** 2)
+        return f * projector.h / (range_m * cos2)
+
     def _measure(self, detections, pose, result: TickResult):
         kept: list[tuple[Projection, str | None]] = []
         for det in detections:
             projector = self.projector_for(det.color)
             projector.set_pose(*pose)
+            # The center of a big blob moves more from frame to frame than that of a small one.
+            sigma = max(self.cfg.pixel_sigma, self.cfg.pixel_sigma_per_radius * det.radius)
             proj = projector.project(
-                det.u, det.v, self.cfg.pixel_sigma, self.cfg.jacobian_step_px,
+                det.u, det.v, sigma, self.cfg.jacobian_step_px,
                 self.cfg.pose_sigma_xy, self.cfg.pose_sigma_theta,
             )
             if proj is None:
                 result.rejected[Rejection.PROJECTION] += 1
+                continue
+            if self.cfg.max_size_ratio > 0 and det.radius > self.cfg.max_size_ratio * self.expected_radius(
+                    projector, det.u, det.v, proj.range_m):
+                result.rejected[Rejection.RAISED] += 1
                 continue
             why = gate(proj.point, self.cfg, pose)
             if why is not None:
@@ -189,11 +204,12 @@ class BallTracker:
     def confirmed_tracks(self) -> list[Track]:
         return [tr for tr in self.tracks if tr.confirmed(self.cfg.confirm_hits)]
 
-    def target(self, t: float, pose=None, color: str | None = None) -> Target | None:
+    def target(self, t: float, pose=None, color: str | None = None, skip=None) -> Target | None:
         """Closest confirmed track, predicted to time t (doc 2.10, last item).
 
         Keeps the current target unless another one is closer by more than
         cfg.target_switch_margin. color restricts the choice to 'G' or 'P'.
+        skip(x, y, vx, vy) -> bool leaves a track out: one at a FLOWER, one that flies.
         """
         if pose is None:
             pose = self.poses.at(t)
@@ -208,6 +224,8 @@ class BallTracker:
             if color is not None and self.color_of(tr.id) != color:
                 continue
             x, p = tr.predicted(t, self.cfg.accel_sigma)
+            if skip is not None and skip(float(x[0]), float(x[1]), float(x[2]), float(x[3])):
+                continue
             dist = math.hypot(x[0] - rx, x[1] - ry)
             options.append((dist, tr, x, p))
         if not options:

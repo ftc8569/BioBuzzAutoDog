@@ -186,3 +186,91 @@ def synth_camera_image(sim) -> np.ndarray:
             continue
         cv2.circle(img, (int(pc[0]), int(pc[1])), rad, BGR[b.color], -1, cv2.LINE_AA)
     return img
+
+
+class MapView:
+    """The 2D field map, drawn from one tick record (a laptop run or the robot's stream).
+
+    It shows where the robot is, every ball it has on its map (filled: seen now; hollow: remembered), the
+    group it is going for, and the aim point with a line from the robot, so that a wrong choice is visible.
+    """
+
+    def __init__(self, field=(3.6576, 3.6576), px_per_m: float = 180.0, pad: int = 20) -> None:
+        self.field, self.scale, self.pad = field, px_per_m, pad
+        self.size = (int(field[0] * px_per_m) + 2 * pad, int(field[1] * px_per_m) + 2 * pad)
+        self.trail: list[tuple[float, float]] = []
+
+    def px(self, x: float, y: float) -> tuple[int, int]:
+        return (int(round(self.pad + x * self.scale)),
+                int(round(self.pad + (self.field[1] - y) * self.scale)))
+
+    def draw(self, rec: dict, fov=None) -> np.ndarray:
+        w, h = self.field
+        img = np.full((self.size[1], self.size[0], 3), BG, np.uint8)
+        tile = 24 * 0.0254
+        for i in range(1, int(w / tile) + 1):
+            cv2.line(img, self.px(i * tile, 0), self.px(i * tile, h), GRID, 1)
+        for i in range(1, int(h / tile) + 1):
+            cv2.line(img, self.px(0, i * tile), self.px(w, i * tile), GRID, 1)
+        cv2.rectangle(img, self.px(0, h), self.px(w, 0), WALL, 2)
+        if fov is not None and len(fov) >= 3:
+            overlay = img.copy()
+            hull = cv2.convexHull(np.array([self.px(*p) for p in fov], np.int32))
+            cv2.fillPoly(overlay, [hull], (90, 90, 60))
+            cv2.addWeighted(overlay, 0.35, img, 0.65, 0, img)
+        pose = rec.get("pose")
+        if pose is not None:
+            self.trail.append((pose[0], pose[1]))
+            self.trail = self.trail[-600:]
+            for a, b in zip(self.trail, self.trail[1:], strict=False):
+                cv2.line(img, self.px(*a), self.px(*b), (120, 120, 60), 1, cv2.LINE_AA)
+        for tr in rec.get("tracks", []):
+            if not tr.get("confirmed"):
+                cv2.circle(img, self.px(tr["x"], tr["y"]), 3, (110, 110, 110), 1, cv2.LINE_AA)
+        aim = rec.get("aim")
+        members = set(aim["members"]) if aim else set()
+        for b in rec.get("balls", []):
+            c, color = self.px(b["x"], b["y"]), BGR.get(b.get("color"), BGR[None])
+            cv2.circle(img, c, 5, color, -1 if b.get("live") else 1, cv2.LINE_AA)
+            if b["id"] in members and len(members) > 1:
+                cv2.circle(img, c, 9, TARGET, 1, cv2.LINE_AA)
+            cv2.putText(img, str(b["id"]), (c[0] + 7, c[1] - 5), cv2.FONT_HERSHEY_SIMPLEX, 0.35, color, 1,
+                        cv2.LINE_AA)
+        if pose is not None:
+            x, y, th = pose
+            half = 0.2286
+            corners = [(x + cx * math.cos(th) - cy * math.sin(th), y + cx * math.sin(th) + cy * math.cos(th))
+                       for cx, cy in ((half, half), (-half, half), (-half, -half), (half, -half))]
+            cv2.polylines(img, [np.array([self.px(*p) for p in corners], np.int32)], True, (230, 230, 230), 2,
+                          cv2.LINE_AA)
+            cv2.arrowedLine(img, self.px(x, y), self.px(x + 0.35 * math.cos(th), y + 0.35 * math.sin(th)),
+                            (255, 255, 0), 2, cv2.LINE_AA, tipLength=0.35)
+            cmd = rec.get("cmd")
+            if cmd:  # the drive command, as a vector in the field: forward and left powers
+                fx = cmd[0] * math.cos(th) - cmd[1] * math.sin(th)
+                fy = cmd[0] * math.sin(th) + cmd[1] * math.cos(th)
+                cv2.arrowedLine(img, self.px(x, y), self.px(x + fx, y + fy), (80, 255, 80), 2, cv2.LINE_AA)
+            if aim:
+                cv2.line(img, self.px(x, y), self.px(aim["x"], aim["y"]), TARGET, 1, cv2.LINE_AA)
+        if aim:
+            cv2.drawMarker(img, self.px(aim["x"], aim["y"]), TARGET, cv2.MARKER_CROSS, 22, 2, cv2.LINE_AA)
+            cv2.circle(img, self.px(aim["x"], aim["y"]), 14 if aim["kind"] == "ball" else 26, TARGET, 2,
+                       cv2.LINE_AA)
+        lines = [f"mode: {rec.get('mode', '?')}   {rec.get('drive', '')}",
+                 "aim: none" if not aim else
+                 f"aim: {aim['kind']} of {aim['count']}, ball #{aim['ball']}, {aim['dist']:.2f} m",
+                 f"balls on the map: {len(rec.get('balls', []))}"]
+        for i, text in enumerate(lines):
+            cv2.putText(img, text, (self.pad + 6, self.pad + 18 + 18 * i), cv2.FONT_HERSHEY_SIMPLEX, 0.45,
+                        (230, 230, 230), 1, cv2.LINE_AA)
+        return img
+
+
+def fov_polygon(projector, pose) -> list[tuple[float, float]]:
+    """Where the camera's view meets the floor, as field points, for MapView.draw."""
+    projector.set_pose(*pose)
+    wpx, hpx = 2 * projector.k[0, 2], 2 * projector.k[1, 2]
+    border = [(u, hpx - 1) for u in np.linspace(0, wpx, 9)] + [(wpx, v) for v in np.linspace(hpx - 1, 0, 25)]
+    border += [(u, 0) for u in np.linspace(wpx, 0, 9)] + [(0, v) for v in np.linspace(0, hpx - 1, 25)]
+    pts = projector.project_points(border)
+    return [tuple(p) for p in pts[np.isfinite(pts[:, 0])]]

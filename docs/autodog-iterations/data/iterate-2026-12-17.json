@@ -1,0 +1,470 @@
+{
+  "Y": {
+    "labelled": 40,
+    "found_before": 3,
+    "steps": [
+      {
+        "knob": "sat_h_min",
+        "from": 24,
+        "to": 23,
+        "found": 40,
+        "ball_pixels_in_range": 0.702
+      },
+      {
+        "knob": "sat_h_min",
+        "from": 23,
+        "to": 22,
+        "found": 40,
+        "ball_pixels_in_range": 0.8
+      },
+      {
+        "knob": "sat_s_min",
+        "from": 200,
+        "to": 190,
+        "found": 40,
+        "ball_pixels_in_range": 0.838
+      },
+      {
+        "knob": "sat_h_min",
+        "from": 22,
+        "to": 21,
+        "found": 40,
+        "ball_pixels_in_range": 0.871
+      }
+    ],
+    "found_after": 40,
+    "stopped_by": []
+  },
+  "R": {
+    "labelled": 0,
+    "found_before": 0,
+    "steps": [],
+    "why": "no labelled ball of this color",
+    "found_after": 0
+  },
+  "B": {
+    "labelled": 0,
+    "found_before": 0,
+    "steps": [],
+    "why": "no labelled ball of this color",
+    "found_after": 0
+  },
+  "runs": [
+    {
+      "run": "20261202-210448",
+      "labelled": false,
+      "frames": 40,
+      "before": {
+        "R": {
+          "wanted": 17,
+          "found": 17,
+          "extra": 0
+        },
+        "B": {
+          "wanted": 21,
+          "found": 21,
+          "extra": 0
+        },
+        "Y": {
+          "wanted": 163,
+          "found": 163,
+          "extra": 0
+        }
+      },
+      "after": {
+        "R": {
+          "wanted": 17,
+          "found": 17,
+          "extra": 0
+        },
+        "B": {
+          "wanted": 21,
+          "found": 21,
+          "extra": 0
+        },
+        "Y": {
+          "wanted": 163,
+          "found": 163,
+          "extra": 1
+        }
+      }
+    },
+    {
+      "run": "20261202-210810",
+      "labelled": false,
+      "frames": 40,
+      "before": {
+        "Y": {
+          "wanted": 238,
+          "found": 238,
+          "extra": 0
+        },
+        "B": {
+          "wanted": 17,
+          "found": 17,
+          "extra": 0
+        },
+        "R": {
+          "wanted": 24,
+          "found": 24,
+          "extra": 0
+        }
+      },
+      "after": {
+        "Y": {
+          "wanted": 238,
+          "found": 238,
+          "extra": 5
+        },
+        "B": {
+          "wanted": 17,
+          "found": 17,
+          "extra": 0
+        },
+        "R": {
+          "wanted": 24,
+          "found": 24,
+          "extra": 0
+        }
+      }
+    },
+    {
+      "run": "20261202-211249",
+      "labelled": false,
+      "frames": 40,
+      "before": {
+        "Y": {
+          "wanted": 257,
+          "found": 257,
+          "extra": 0
+        },
+        "R": {
+          "wanted": 33,
+          "found": 33,
+          "extra": 0
+        },
+        "B": {
+          "wanted": 8,
+          "found": 8,
+          "extra": 0
+        }
+      },
+      "after": {
+        "Y": {
+          "wanted": 257,
+          "found": 257,
+          "extra": 5
+        },
+        "R": {
+          "wanted": 33,
+          "found": 33,
+          "extra": 0
+        },
+        "B": {
+          "wanted": 8,
+          "found": 8,
+          "extra": 0
+        }
+      }
+    },
+    {
+      "run": "20261202-211500",
+      "labelled": false,
+      "frames": 40,
+      "before": {
+        "Y": {
+          "wanted": 350,
+          "found": 350,
+          "extra": 0
+        },
+        "B": {
+          "wanted": 34,
+          "found": 34,
+          "extra": 0
+        },
+        "R": {
+          "wanted": 34,
+          "found": 34,
+          "extra": 0
+        }
+      },
+      "after": {
+        "Y": {
+          "wanted": 350,
+          "found": 348,
+          "extra": 9
+        },
+        "B": {
+          "wanted": 34,
+          "found": 34,
+          "extra": 0
+        },
+        "R": {
+          "wanted": 34,
+          "found": 34,
+          "extra": 0
+        }
+      }
+    },
+    {
+      "run": "20261202-212710",
+      "labelled": false,
+      "frames": 40,
+      "before": {
+        "Y": {
+          "wanted": 271,
+          "found": 271,
+          "extra": 0
+        },
+        "B": {
+          "wanted": 27,
+          "found": 27,
+          "extra": 0
+        },
+        "R": {
+          "wanted": 26,
+          "found": 26,
+          "extra": 0
+        }
+      },
+      "after": {
+        "Y": {
+          "wanted": 271,
+          "found": 270,
+          "extra": 4
+        },
+        "B": {
+          "wanted": 27,
+          "found": 27,
+          "extra": 0
+        },
+        "R": {
+          "wanted": 26,
+          "found": 26,
+          "extra": 0
+        }
+      }
+    },
+    {
+      "run": "20261202-213311",
+      "labelled": false,
+      "frames": 40,
+      "before": {
+        "Y": {
+          "wanted": 282,
+          "found": 282,
+          "extra": 0
+        },
+        "B": {
+          "wanted": 42,
+          "found": 42,
+          "extra": 0
+        },
+        "R": {
+          "wanted": 34,
+          "found": 34,
+          "extra": 0
+        }
+      },
+      "after": {
+        "Y": {
+          "wanted": 282,
+          "found": 282,
+          "extra": 3
+        },
+        "B": {
+          "wanted": 42,
+          "found": 42,
+          "extra": 0
+        },
+        "R": {
+          "wanted": 34,
+          "found": 34,
+          "extra": 0
+        }
+      }
+    },
+    {
+      "run": "20261202-214012",
+      "labelled": false,
+      "frames": 40,
+      "before": {
+        "Y": {
+          "wanted": 255,
+          "found": 255,
+          "extra": 0
+        },
+        "B": {
+          "wanted": 17,
+          "found": 17,
+          "extra": 0
+        },
+        "R": {
+          "wanted": 23,
+          "found": 23,
+          "extra": 0
+        }
+      },
+      "after": {
+        "Y": {
+          "wanted": 255,
+          "found": 255,
+          "extra": 3
+        },
+        "B": {
+          "wanted": 17,
+          "found": 17,
+          "extra": 0
+        },
+        "R": {
+          "wanted": 23,
+          "found": 23,
+          "extra": 0
+        }
+      }
+    },
+    {
+      "run": "20261202-214144",
+      "labelled": false,
+      "frames": 40,
+      "before": {
+        "Y": {
+          "wanted": 340,
+          "found": 340,
+          "extra": 0
+        },
+        "R": {
+          "wanted": 38,
+          "found": 38,
+          "extra": 0
+        },
+        "B": {
+          "wanted": 25,
+          "found": 25,
+          "extra": 0
+        }
+      },
+      "after": {
+        "Y": {
+          "wanted": 340,
+          "found": 339,
+          "extra": 3
+        },
+        "R": {
+          "wanted": 38,
+          "found": 38,
+          "extra": 0
+        },
+        "B": {
+          "wanted": 25,
+          "found": 25,
+          "extra": 0
+        }
+      }
+    },
+    {
+      "run": "20261217-120430",
+      "labelled": false,
+      "frames": 40,
+      "before": {},
+      "after": {}
+    },
+    {
+      "run": "20261217-121141",
+      "labelled": true,
+      "frames": 40,
+      "before": {
+        "Y": {
+          "wanted": 40,
+          "found": 3,
+          "extra": 0
+        }
+      },
+      "after": {
+        "Y": {
+          "wanted": 40,
+          "found": 40,
+          "extra": 0
+        }
+      }
+    }
+  ],
+  "allow": 0.03,
+  "changed": true,
+  "tuning": {
+    "ranges": {
+      "Y": [
+        [
+          [
+            24,
+            78,
+            90
+          ],
+          [
+            36,
+            255,
+            255
+          ]
+        ],
+        [
+          [
+            21,
+            190,
+            90
+          ],
+          [
+            23,
+            255,
+            255
+          ]
+        ]
+      ],
+      "R": [
+        [
+          [
+            0,
+            140,
+            70
+          ],
+          [
+            8,
+            255,
+            255
+          ]
+        ],
+        [
+          [
+            170,
+            140,
+            70
+          ],
+          [
+            180,
+            255,
+            255
+          ]
+        ]
+      ],
+      "B": [
+        [
+          [
+            107,
+            140,
+            40
+          ],
+          [
+            125,
+            255,
+            255
+          ]
+        ]
+      ]
+    },
+    "min_peak_v": {
+      "Y": 205,
+      "R": 135,
+      "B": 115
+    },
+    "clump_colors": "Y"
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "run": "runs/20261202-214144",
+  "ticks": 3720,
+  "saved_frames": 125,
+  "seconds": 88.4,
+  "frame_rate": {
+    "fps": 42.1,
+    "gap_ms_50_90_99": [
+      22.0,
+      33.7,
+      35.0
+    ],
+    "gaps_over_150_ms": 0
+  },
+  "detections_per_frame": 10.77,
+  "rejected_detections": {
+    "projection": 3224
+  },
+  "ball_memory": {
+    "balls_on_map_mean": 15.3,
+    "of_them_remembered_mean": 1.0,
+    "new_balls_per_minute": 75.3,
+    "new_per_minute_per_ball": 4.9
+  },
+  "aim": {
+    "share_of_time_with_an_aim": 0.999,
+    "changes_per_minute": 0.0,
+    "step_while_on_one_ball_m_50_90_99": [
+      0.001,
+      0.002,
+      0.005
+    ],
+    "jumps_over_10_cm": 0
+  },
+  "closest_ball": {
+    "ticks_checked": 3718,
+    "aim_was_not_the_closest": 0
+  },
+  "getting_there": "no drive commands in this run (a laptop run, or the robot never chased)",
+  "moments": [],
+  "moments_total": 0
+}

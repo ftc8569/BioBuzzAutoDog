@@ -3,3 +3,4 @@ __pycache__/
 .DS_Store
 python/test_frames/
 python/*.csv
+python/runs/

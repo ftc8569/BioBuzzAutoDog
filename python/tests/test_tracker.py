@@ -161,3 +161,96 @@ def test_track_dropped_once_robot_drives_over_it(tracker, camera):
     r = tracker.tick(4 / 30, [], (1.45, 1.45, POSE[2]))
     assert tracker.tracks == [] and len(r.deleted) == 1
     assert r.target is None
+
+
+def test_a_close_ball_stays_one_track_when_its_radius_is_known():
+    """The center of a blob 66 px in radius moves about 2.5 px between frames (run 20261217-122056)."""
+    from autodog.config import CameraIntrinsics, CameraMount
+
+    intr = CameraIntrinsics(fx=393.0, fy=393.0, cx=666.0, cy=440.0)
+    mount = CameraMount(x=0.15, y=0.0, z=0.28, pitch_rad=math.radians(28))
+    cfg = TrackerConfig.biobuzz()
+    cfg.gate_field = False
+    # The numbers are those of the bench run: the camera was not at this mount, so the ball is far too big
+    # for where it projects, and the size check would reject it.
+    cfg.max_size_ratio = 0.0
+
+    def tracks(radius: float) -> int:
+        rng = np.random.default_rng(3)
+        tracker, ids = BallTracker(intr, mount, cfg), set()
+        for i in range(900):
+            u, v = rng.normal((470.0, 273.0), 2.5)
+            tracker.tick(i / 88.0, [Detection(u, v, "Y", radius)], (0.3, 1.83, 0.0))
+            ids.update(t.id for t in tracker.tracks if t.confirmed(cfg.confirm_hits))
+        return len(ids)
+
+    assert tracks(66.0) == 1
+    assert tracks(0.0) > 1, "without the radius the gate is too tight for this ball"
+
+
+def test_a_ball_above_the_floor_is_rejected_by_its_size():
+    """A ball 0.2 m up is seen along a ray that meets the floor far behind it: too big for that spot."""
+    from autodog.config import CameraIntrinsics, CameraMount
+
+    intr = CameraIntrinsics(fx=393.0, fy=393.0, cx=640.0, cy=360.0, width=1280, height=720)
+    mount = CameraMount(x=0.0, y=0.0, z=0.28, pitch_rad=math.radians(28))
+    cfg = TrackerConfig.biobuzz()
+    cfg.gate_field = False
+    tracker = BallTracker(intr, mount, cfg)
+    r = cfg.ball_radii["Y"]
+    cam = Projector(intr, mount, r, 1e9)
+    cam.set_pose(1.0, 1.0, 0.0)
+
+    def seen(x, y, z):  # pixel and radius of a ball whose center is at (x, y, z)
+        (u, v), = cam.field_to_pixel([[x, y, z]])
+        return Detection(float(u), float(v), "Y", intr.fx * r / math.dist((x, y, z), (1.0, 1.0, 0.28)))
+
+    floor = tracker.tick(0.0, [seen(2.0, 1.0, r)], (1.0, 1.0, 0.0))
+    assert len(floor.accepted) == 1 and floor.rejected[Rejection.RAISED] == 0
+    air = tracker.tick(0.01, [seen(2.0, 1.0, 0.20)], (1.0, 1.0, 0.0))
+    assert len(air.accepted) == 0 and air.rejected[Rejection.RAISED] == 1
+    no_radius = tracker.tick(0.02, [Detection(*[getattr(seen(2.0, 1.0, 0.20), k) for k in ("u", "v")], "Y")],
+                             (1.0, 1.0, 0.0))
+    assert no_radius.rejected[Rejection.RAISED] == 0, "a detection without a radius is not judged by size"
+
+
+def test_balls_stacked_in_a_flower_are_marked_and_dropped():
+    import cv2
+
+    from autodog.detect import ColorBallDetector, DetectorConfig
+
+    hsv = np.zeros((480, 640, 3), np.uint8)
+    hsv[..., 2] = 80
+    for v in (150, 212, 274):  # three POLLEN on top of each other, touching
+        cv2.circle(hsv, (200, v), 30, (28, 200, 230), -1)
+    cv2.rectangle(hsv, (150, 180), (250, 182), (0, 0, 80), -1)  # the rings of the FLOWER between them
+    cv2.rectangle(hsv, (150, 242), (250, 244), (0, 0, 80), -1)
+    cv2.circle(hsv, (450, 300), 30, (28, 200, 230), -1)  # one on the floor
+    cv2.circle(hsv, (520, 290), 27, (28, 200, 230), -1)  # one behind it: a little higher, not a ball higher
+    img = cv2.cvtColor(hsv, cv2.COLOR_HSV2BGR)
+    det = ColorBallDetector(DetectorConfig())
+    blobs = det.blobs(img)
+    assert [b.stacked for b in blobs] == [True, True, True, False, False]
+    assert sorted(round(d.u, -1) for d in det(img)) == [450, 520]
+
+
+def test_a_ball_under_a_merged_stack_is_part_of_the_stack():
+    """The upper balls of a FLOWER often merge into one tall blob; the ball under it was still chased."""
+    import cv2
+
+    from autodog.detect import ColorBallDetector, DetectorConfig
+
+    hsv = np.zeros((480, 640, 3), np.uint8)
+    hsv[..., 2] = 80
+    for v in (60, 110, 160, 210):  # four POLLEN that overlap in the image: one upright blob
+        cv2.circle(hsv, (200, v), 28, (28, 200, 230), -1)
+    cv2.circle(hsv, (204, 275), 26, (28, 200, 230), -1)  # the bottom ball, apart from them
+    cv2.rectangle(hsv, (150, 242), (260, 246), (0, 0, 80), -1)
+    cv2.circle(hsv, (150, 400), 40, (28, 200, 230), -1)  # on the floor in front, not under the stack
+    img = cv2.cvtColor(hsv, cv2.COLOR_HSV2BGR)
+    det = ColorBallDetector(DetectorConfig())
+    blobs = det.blobs(img)
+    by_height = sorted(blobs, key=lambda b: b.v)
+    assert [(round(b.v, -1), b.stacked) for b in by_height] == [(280, True), (400, False)]
+    (x, y, w, h, color), = det.stacks
+    assert color == "Y" and h > 3 * w

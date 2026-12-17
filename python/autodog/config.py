@@ -90,6 +90,19 @@ class TrackerConfig:
     # Projection and measurement noise
     max_range: float = 4.0  # s_max: reject rays longer than this (m)
     pixel_sigma: float = 1.5  # sigma_px
+    # Not in the design doc: sigma_px is at least this share of the blob's radius in pixels.
+    # Measured on recorded runs (2026-12-17): the center of a ball under 20 px in radius moves
+    # about 0.5 px from frame to frame, one of 40 to 100 px about 1.8 to 2.5 px, because its
+    # holes and its shadow move the enclosing circle. With 1.5 px for that close ball, one still
+    # ball became 5 tracks in 15 s; with this it is 1. It changes nothing for a blob under
+    # 37 px in radius (a POLLEN more than about 0.4 m away), or for detections without a radius.
+    pixel_sigma_per_radius: float = 0.04
+    # Not in the design doc: a ball above the floor (in the air, on a robot, in the HIVE or a FLOWER)
+    # is projected to the floor far behind where it is, so its blob is too big for a floor ball at that
+    # spot. A detection whose radius is more than this many times the expected one is rejected. With the
+    # camera 0.28 m up that catches a ball more than about 0.14 m off the floor; a higher one is above
+    # the horizon and fails the projection. 0 turns it off; detections without a radius pass.
+    max_size_ratio: float = 1.7
     jacobian_step_px: float = 0.5
     # Pose uncertainty folded into R_meas alongside pixel noise. Not in the
     # design doc: without it a 0.3 degree heading error at 2 m (1 cm) is

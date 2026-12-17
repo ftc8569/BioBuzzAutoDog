@@ -15,6 +15,7 @@ class Rejection(str, Enum):
     FIELD = "field"
     RAMP = "ramp"
     ROBOT = "robot"
+    RAISED = "raised"  # too big for a ball on the floor at that spot: in the air, on a robot, in the HIVE
 
 
 def point_in_polygon(x: float, y: float, poly) -> bool:

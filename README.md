@@ -36,6 +36,16 @@ An implementation of the design doc, and the reference for the Kotlin port that 
 ```
 python autodog_run.py sim                      # simulated dog chasing balls (q quits, p pauses)
 python autodog_run.py live --height 0.30 --pitch 25 --x 0.3 --y 1.83   # webcam at a fixed spot
+python autodog_run.py live --camera 0 --no-field-gate --log runs       # record; keys 1-6 pick what to chase
+python autodog_run.py watch                    # record and show the test stream of the robot's Auto Dog Chase
+python -m autodog.review runs                  # newest run: where the aim jumps, where the chase stalls
+python -m autodog.autotune runs --apply        # newest run: colors and camera mount -> autodog_tuned.json
+python autodog_run.py guide                    # camera anywhere: marks the balls, says which way to move
+python -m autodog.robotweb pull --frames 80    # save a run from the robot's "Auto Dog Diagnostics" page
+python -m autodog.robotweb push                # send the tuned colors to that OpMode
+python -m autodog.iterate record --seconds 20  # save a camera feed into runs/
+python -m autodog.iterate label runs/<run>     # still camera and balls: write truth.json, check labels.jpg
+python -m autodog.iterate tune --apply         # tune colors against every saved run at once
 python autodog_run.py mount --x 0.61 --y 1.83 --balls "1.83,1.83; 2.44,1.22; 2.44,2.44"
 python autodog_run.py robot --rc 192.168.43.1 --pitch 28 --height 0.28  # on the Pi
 ```
@@ -49,6 +59,8 @@ Each change came out of the simulator or the consistency checks in `tests/`:
 - **Pose noise in `R_meas`.** The doc propagates pixel noise only. A 0.3° heading error moves a ball 2 m away by 1 cm, which pixel noise does not cover, so far detections failed the χ² gate. `pose_sigma_xy` and `pose_sigma_theta` add it. Set both to 0 for the doc's behavior.
 - **Pose extrapolation.** For frames newer than the last pose, the buffer extrapolates along the last two samples (up to 50 ms) rather than holding the last pose. Holding it lagged a robot spinning at 0.9 rad/s by up to a pose period, and the mean Mahalanobis d² on correct matches went from 2 to 4.8.
 - **Tentative tracks die fast.** Unconfirmed tracks are deleted after more than 2 consecutive misses (`tentative_max_frames_unseen`). With the doc's 15 frames, a coasting tentative track's gate grows to meters and absorbs random false positives: 38% of them became confirmed ghost tracks. Now it's 2%.
+- **Pixel noise grows with the blob.** The measurement noise is `max(pixel_sigma, pixel_sigma_per_radius * radius)` with 0.04. In the recorded runs the center of a ball under 20 px in radius moves about 0.5 px between frames, and one of 40 to 100 px moves 1.8 to 2.5 px, because its holes and shadow shift the enclosing circle. With the doc's fixed 1.5 px, a still ball 66 px in radius became 4 tracks in 15 s; now it is 1. Nothing changes for a blob under 37 px in radius or for detections without a radius (the simulator, the golden run).
+- **Balls that are not on the floor are left alone.** A detection more than `max_size_ratio` (1.7) times too big for a floor ball where its ray meets the floor is rejected as `raised` (in the air, on a robot, in the HIVE). The detector drops balls stacked in a FLOWER (`drop_stacked`). `TargetingConfig.match()` adds keep-out circles around the four FLOWERS and does not chase a track faster than 2.5 m/s.
 - **Eaten balls.** Tracks inside the robot footprint are deleted (`drop_tracks_under_robot`). Otherwise an intaked ball stays the chase target for another half second.
 - **Target hysteresis.** Keeps the current target unless another one is closer by more than `target_switch_margin` (0.2 m), so the dog doesn't dither between two balls.
 - `S` uses each detection's own `R_meas` (the doc writes `S_i`), and the update uses the Joseph form.

@@ -42,6 +42,12 @@ implementation intentionally departs from the doc (and why).
 - Changing tracker behavior: check filter consistency (NEES or mean d² on
   true matches, about 2) and ghost-track rates with `autodog/sim.py`, not only
   final error. Those caught the real bugs here.
+- Detector colors: tune with `python -m autodog.iterate` (every saved run in `runs/` is a test;
+  `label` a still recording, then `tune`, look at `runs/_iterate/<time>/new_pickups.jpg` before
+  `--allow`). `autotune` needs a camera mount it trusts and has not had one on a real run. A
+  change to `autodog_tuned.json` must be mirrored in `AutoDogVision` (robot repo). With the robot
+  running "Auto Dog Diagnostics" (web page on port 8570, drives nothing), `python -m autodog.robotweb`
+  pulls a run from its camera and pushes thresholds to it; a push lasts until the OpMode stops.
 - Wire format (`autodog/link.py`) is mirrored byte for byte in
   `robot/.../autodog/AutoDogLink.kt`. Change both, and keep the size
   assertions in `tests/test_link.py` and `AutoDogTest.kt` in step.
@@ -67,7 +73,9 @@ copy them into that repo to build.
 ### BIOBUZZ robot (current season)
 
 - Robot code: `ftc8569/2026-BioBuzz`, cloned at `~/Desktop/RoboKnights/2026-BioBuzz`,
-  branch `autodog-limelight` (pushed, not merged; this repo's branch is `biobuzz-limelight`).
+  branch `autodog-command-architecture` (local only since 2026-12-17: the auto dog merged onto the
+  team's `refactor/command-architecture`). `autodog-limelight` is the older pushed branch on
+  `main`'s layout. This repo's branch is `biobuzz-limelight`.
 - The auto dog must run entirely on the robot (user requirement): global shutter
   webcam `globalShutter` on the Control Hub, "Auto Dog Chase" TeleOp. The tracker
   and detector are Kotlin ports of `python/autodog/` (`BallTracker.kt`,

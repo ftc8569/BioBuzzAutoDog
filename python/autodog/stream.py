@@ -77,6 +77,9 @@ class LatestFrameReader:
             return True, self._frame, self._t
 
     def release(self) -> None:
+        # Let the reader thread finish its read first. Releasing the camera under a read in progress
+        # crashes OpenCV's macOS capture (a segmentation fault at the end of every run until 2026-12-17).
         self._running = False
-        self.cap.release()
-        self._thread.join(1.0)
+        self._thread.join(3.0)
+        if not self._thread.is_alive():  # a stream that hangs in read() is left to the exit of the process
+            self.cap.release()
